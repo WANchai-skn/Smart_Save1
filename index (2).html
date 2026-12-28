@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSave - สมาร์ทเซฟ ออมเงินวัยใส</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kanit & Sarabun สำหรับภาษาไทยที่ทันสมัย -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js สำหรับกราฟสรุปผล -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        mint: {
+                            50: '#f0fdf7',
+                            100: '#dcfce9',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        skysoft: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4f9f7;
+            font-family: 'Kanit', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Smooth fade transition for tabs */
+        .tab-content {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-700 min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-500 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-inner">
+                    <i class="fa-solid fa-piggy-bank text-2xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide leading-tight">SmartSave</h1>
+                    <p class="text-xs text-emerald-50 font-light">สมาร์ทเซฟ - ออมเงินวัยใส</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="openBudgetModal()" class="bg-white/20 hover:bg-white/30 active:scale-95 transition text-xs sm:text-sm px-3 py-1.5 rounded-full backdrop-blur-sm flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span class="hidden sm:inline">ตั้งงบรายวัน</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-5 pb-24 sm:pb-10">
+
+        <!-- Alert Banner: แจ้งเตือนเมื่อใช้จ่ายเกินงบรายวัน -->
+        <div id="budget-alert" class="hidden mb-5 bg-rose-50 border-l-4 border-rose-500 rounded-xl p-4 shadow-sm flex items-start gap-3 animate-pulse">
+            <i class="fa-solid fa-triangle-exclamation text-rose-500 text-xl mt-0.5"></i>
+            <div class="flex-1">
+                <h3 class="text-rose-800 font-semibold text-sm sm:text-base">แจ้งเตือน! รายจ่ายวันนี้เกินงบประมาณแล้ว</h3>
+                <p id="budget-alert-text" class="text-rose-600 text-xs sm:text-sm mt-0.5"></p>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs (Desktop Top) -->
+        <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-100 mb-6 flex gap-1 sm:gap-2 overflow-x-auto">
+            <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 bg-emerald-500 text-white shadow-sm">
+                <i class="fa-solid fa-wallet"></i>
+                <span>ภาพรวม/บันทึก</span>
+            </button>
+            <button onclick="switchTab('goals')" id="tab-btn-goals" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
+                <i class="fa-solid fa-bullseye"></i>
+                <span>เป้าหมายออม</span>
+            </button>
+            <button onclick="switchTab('charts')" id="tab-btn-charts" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>กราฟสรุปผล</span>
+            </button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- TAB 1: ภาพรวมและบันทึกรายรับ-รายจ่าย (OVERVIEW) -->
+        <!-- ============================================== -->
+        <section id="tab-overview" class="tab-content space-y-6">
+            
+            <!-- Dashboard Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- ยอดเงินคงเหลือสุทธิ -->
+                <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-5 shadow-md relative overflow-hidden">
+                    <div class="absolute -right-4 -bottom-4 opacity-15">
+                        <i class="fa-solid fa-coins text-8xl"></i>
+                    </div>
+                    <p class="text-emerald-100 text-xs sm:text-sm font-medium mb-1">ยอดเงินคงเหลือสุทธิ</p>
+                    <h2 id="total-balance" class="text-2xl sm:text-3xl font-bold tracking-tight">฿0.00</h2>
+                    <p class="text-xs text-emerald-100 mt-2 flex items-center gap-1">
+                        <i class="fa-regular fa-calendar-check"></i> อัปเดตอัตโนมัติ
+                    </p>
+                </div>
+
+                <!-- รายรับรวม -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-500 text-xs sm:text-sm font-medium mb-1">รายรับรวมทั้งหมด</p>
+                        <h3 id="total-income" class="text-xl sm:text-2xl font-bold text-emerald-600">฿0.00</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                </div>
+
+                <!-- รายจ่ายรวม -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-500 text-xs sm:text-sm font-medium mb-1">รายจ่ายรวมทั้งหมด</p>
+                        <h3 id="total-expense" class="text-xl sm:text-2xl font-bold text-rose-500">฿0.00</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Budget Progress Card -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center">
+                            <i class="fa-solid fa-gauge-high"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-800 text-sm sm:text-base">งบประมาณการใช้จ่ายวันนี้</h3>
+                            <p class="text-xs text-slate-500">ช่วยให้คุณควบคุมเงินค่าขนมในแต่ละวัน</p>
+                        </div>
+                    </div>
+                    <button onclick="openBudgetModal()" class="text-xs font-medium text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขงบ
+                    </button>
+                </div>
+
+                <div class="flex justify-between text-sm mb-1.5">
+                    <span class="text-slate-600">ใช้ไปวันนี้: <strong id="today-expense" class="text-slate-800">฿0</strong></span>
+                    <span class="text-slate-600">งบที่ตั้งไว้: <strong id="daily-budget-display" class="text-emerald-600">฿0</strong></span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden p-0.5">
+                    <div id="daily-budget-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <p id="daily-budget-status" class="text-xs text-slate-500 mt-2 text-right"></p>
+            </div>
+
+            <!-- Grid: Add Transaction Form + Transaction History -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Form บันทึกรายการใหม่ (Left 5 cols) -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 sticky top-20">
+                        <h3 class="font-semibold text-slate-800 text-base mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-plus text-emerald-500"></i>
+                            บันทึกรายการใหม่
+                        </h3>
+                        <form id="transaction-form" class="space-y-4">
+                            <!-- เลือกประเภท -->
+                            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="type" value="expense" class="peer sr-only" checked onchange="updateCategoryOptions()">
+                                    <div class="text-center py-2 rounded-lg text-sm font-medium text-slate-600 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:shadow-sm transition">
+                                        <i class="fa-solid fa-minus mr-1"></i> รายจ่าย
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="type" value="income" class="peer sr-only" onchange="updateCategoryOptions()">
+                                    <div class="text-center py-2 rounded-lg text-sm font-medium text-slate-600 peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:shadow-sm transition">
+                                        <i class="fa-solid fa-plus mr-1"></i> รายรับ
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- จำนวนเงิน -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท) <span class="text-rose-500">*</span></label>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-2.5 text-slate-400 font-medium">฿</span>
+                                    <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00"
+                                        class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                                </div>
+                            </div>
+
+                            <!-- หมวดหมู่ -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">หมวดหมู่ <span class="text-rose-500">*</span></label>
+                                <select id="tx-category" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm bg-white">
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+
+                            <!-- วันที่ -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ <span class="text-rose-500">*</span></label>
+                                <input type="date" id="tx-date" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                            </div>
+
+                            <!-- บันทึกช่วยจำ -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">บันทึกช่วยจำ (ไม่บังคับ)</label>
+                                <input type="text" id="tx-note" placeholder="เช่น ก๋วยเตี๋ยวกลางวัน, ค่าสมุด"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                            </div>
+
+                            <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-[0.98] text-white font-medium py-3 rounded-xl shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i> บันทึกรายการ
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Transaction History List (Right 7 cols) -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <h3 class="font-semibold text-slate-800 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-sky-500"></i>
+                                ประวัติรายการล่าสุด
+                            </h3>
+                            <!-- Filter Buttons -->
+                            <div class="flex gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+                                <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-sm">ทั้งหมด</button>
+                                <button onclick="setFilter('income')" id="filter-income" class="filter-btn px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-emerald-600">รายรับ</button>
+                                <button onclick="setFilter('expense')" id="filter-expense" class="filter-btn px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-rose-500">รายจ่าย</button>
+                            </div>
+                        </div>
+
+                        <div id="transaction-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+                            <!-- Items rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 2: เป้าหมายการออมเงิน (SAVING GOALS)       -->
+        <!-- ============================================== -->
+        <section id="tab-goals" class="tab-content hidden space-y-6">
+            
+            <!-- Header Action -->
+            <div class="bg-gradient-to-r from-sky-500 to-teal-500 rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-yellow-300"></i> เป้าหมายการออมเงิน
+                    </h2>
+                    <p class="text-sky-50 text-sm mt-1">ตั้งเป้าหมายแล้วค่อยๆ หยอดกระปุก เพื่อความฝันที่เป็นจริง!</p>
+                </div>
+                <button onclick="openGoalModal()" class="bg-white text-sky-600 hover:bg-sky-50 active:scale-95 transition font-medium px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 text-sm shrink-0">
+                    <i class="fa-solid fa-plus"></i> สร้างเป้าหมายใหม่
+                </button>
+            </div>
+
+            <!-- Goals Grid -->
+            <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Goal Cards rendered by JS -->
+            </div>
+
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 3: กราฟสรุปผล (CHARTS)                     -->
+        <!-- ============================================== -->
+        <section id="tab-charts" class="tab-content hidden space-y-6">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Doughnut Chart: สัดส่วนรายจ่ายแยกตามหมวดหมู่ -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                    <h3 class="font-semibold text-slate-800 text-base mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-rose-500"></i>
+                        สัดส่วนรายจ่ายแยกตามหมวดหมู่
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">ดูว่าเงินส่วนใหญ่หมดไปกับเรื่องอะไรมากที่สุด</p>
+                    <div class="relative h-64 w-full flex items-center justify-center">
+                        <canvas id="expenseDoughnutChart"></canvas>
+                        <div id="doughnut-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                            <i class="fa-solid fa-chart-pie text-4xl mb-2 opacity-30"></i>
+                            <p class="text-sm">ยังไม่มีข้อมูลรายจ่าย</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bar Chart: เปรียบเทียบรายรับ - รายจ่าย -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                    <h3 class="font-semibold text-slate-800 text-base mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-column text-emerald-500"></i>
+                        เปรียบเทียบรายรับ - รายจ่ายรวม
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">ภาพรวมสุขภาพทางการเงินของคุณ</p>
+                    <div class="relative h-64 w-full">
+                        <canvas id="incomeExpenseBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 text-center">
+            <p class="text-sm text-slate-600 font-medium">
+                <i class="fa-solid fa-code text-emerald-500 mr-1"></i>
+                พัฒนาโดย <span class="text-emerald-600 font-semibold">ญาณวรุตม์ ปรางค์ทอง</span>
+            </p>
+            <p class="text-xs text-slate-400 mt-1">SmartSave (สมาร์ทเซฟ - ออมเงินวัยใส) • แอปพลิเคชันจัดการการเงินสำหรับนักเรียน</p>
+        </div>
+    </footer>
+
+    <!-- ============================================== -->
+    <!-- MODALS (ใช้แทน alert / prompt)                 -->
+    <!-- ============================================== -->
+
+    <!-- Modal: ตั้งค่างบประมาณต่อวัน -->
+    <div id="budget-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-semibold text-lg text-slate-800">ตั้งงบประมาณต่อวัน</h3>
+                <button onclick="closeBudgetModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">กำหนดจำนวนเงินสูงสุดที่คุณตั้งใจจะใช้ต่อวัน หากใช้เกินระบบจะแจ้งเตือนทันที</p>
+            <form id="budget-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">งบประมาณรายวัน (บาท)</label>
+                    <input type="number" id="input-daily-budget" min="1" step="1" required
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-base font-semibold text-emerald-700">
+                </div>
+                <div class="flex gap-2 justify-end pt-2">
+                    <button type="button" onclick="closeBudgetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm transition">บันทึกงบ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: สร้างเป้าหมายการออมใหม่ -->
+    <div id="goal-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-semibold text-lg text-slate-800">สร้างเป้าหมายการออมใหม่</h3>
+                <button onclick="closeGoalModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="goal-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อเป้าหมาย <span class="text-rose-500">*</span></label>
+                    <input type="text" id="goal-name" required placeholder="เช่น ซื้อหูฟังใหม่, เก็บเงินเที่ยวปิดเทอม"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงินที่ต้องการ (บาท) <span class="text-rose-500">*</span></label>
+                    <input type="number" id="goal-target" min="1" step="0.01" required placeholder="0.00"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ครบกำหนด <span class="text-rose-500">*</span></label>
+                    <input type="date" id="goal-deadline" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm">
+                </div>
+                <div class="flex gap-2 justify-end pt-2">
+                    <button type="button" onclick="closeGoalModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-600 text-white shadow-sm transition">สร้างเป้าหมาย</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: เติมเงินออมเข้าเป้าหมาย -->
+    <div id="deposit-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-lg text-slate-800">เติมเงินออม</h3>
+                <button onclick="closeDepositModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="deposit-goal-title" class="text-sm text-sky-600 font-medium mb-4"></p>
+            <form id="deposit-form" class="space-y-4">
+                <input type="hidden" id="deposit-goal-id">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงินที่ต้องการเติม (บาท)</label>
+                    <input type="number" id="deposit-amount" min="1" step="0.01" required placeholder="0.00"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-base font-semibold text-emerald-700">
+                </div>
+                <div class="flex gap-2 justify-end pt-2">
+                    <button type="button" onclick="closeDepositModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-piggy-bank"></i> ยืนยันเติมเงิน
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification (แทน alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-message">บันทึกข้อมูลสำเร็จ</span>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- JAVASCRIPT LOGIC                               -->
+    <!-- ============================================== -->
+    <script>
+        // --- Constants & Categories ---
+        const CATEGORIES = {
+            expense: [
+                { name: 'ค่าอาหาร', icon: 'fa-utensils', color: '#f97316' },
+                { name: 'ค่าเดินทาง', icon: 'fa-bus', color: '#3b82f6' },
+                { name: 'ค่าอุปกรณ์การเรียน', icon: 'fa-book', color: '#8b5cf6' },
+                { name: 'ขนม/เครื่องดื่ม', icon: 'fa-mug-saucer', color: '#ec4899' },
+                { name: 'ช้อปปิ้ง/บันเทิง', icon: 'fa-bag-shopping', color: '#ef4444' },
+                { name: 'อื่นๆ (รายจ่าย)', icon: 'fa-ellipsis', color: '#64748b' }
+            ],
+            income: [
+                { name: 'เงินเดือน/ค่าขนม', icon: 'fa-hand-holding-dollar', color: '#10b981' },
+                { name: 'รายได้เสริม', icon: 'fa-briefcase', color: '#0ea5e9' },
+                { name: 'เงินรางวัล/ทุน', icon: 'fa-award', color: '#f59e0b' },
+                { name: 'อื่นๆ (รายรับ)', icon: 'fa-plus-circle', color: '#14b8a6' }
+            ]
+        };
+
+        // Helper: วันที่วันนี้ในรูปแบบ YYYY-MM-DD (ตามเวลาท้องถิ่น)
+        function getTodayString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Helper: ฟอร์แมตตัวเลขเป็นเงินบาท
+        function formatCurrency(num) {
+            return '฿' + Number(num).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // --- App State ---
+        let state = {
+            transactions: [],
+            goals: [],
+            dailyBudget: 150,
+            currentFilter: 'all'
+        };
+
+        let doughnutChartInstance = null;
+        let barChartInstance = null;
+
+        // --- Load / Save LocalStorage ---
+        function loadData() {
+            const saved = localStorage.getItem('smartsave_data_v1');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state.transactions = parsed.transactions || [];
+                    state.goals = parsed.goals || [];
+                    state.dailyBudget = parsed.dailyBudget || 150;
+                } catch (e) {
+                    console.error('Error loading data:', e);
+                    seedMockData();
+                }
+            } else {
+                seedMockData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('smartsave_data_v1', JSON.stringify({
+                transactions: state.transactions,
+                goals: state.goals,
+                dailyBudget: state.dailyBudget
+            }));
+        }
+
+        // ข้อมูลตัวอย่างเริ่มต้น (Mock Data) เพื่อให้เห็นภาพทันทีเมื่อเปิดครั้งแรก
+        function seedMockData() {
+            const today = getTodayString();
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yesterday = yesterdayDate.toISOString().split('T')[0];
+
+            state.dailyBudget = 150;
+            state.transactions = [
+                { id: Date.now() + 1, type: 'income', amount: 1500, category: 'เงินเดือน/ค่าขนม', date: yesterday, note: 'ค่าขนมประจำสัปดาห์' },
+                { id: Date.now() + 2, type: 'expense', amount: 55, category: 'ค่าอาหาร', date: today, note: 'ข้าวมันไก่กลางวัน' },
+                { id: Date.now() + 3, type: 'expense', amount: 30, category: 'ค่าเดินทาง', date: today, note: 'ค่ารถเมล์ไป-กลับโรงเรียน' },
+                { id: Date.now() + 4, type: 'expense', amount: 45, category: 'ขนม/เครื่องดื่ม', date: today, note: 'ชานมไข่มุกหน้าโรงเรียน' },
+                { id: Date.now() + 5, type: 'expense', amount: 120, category: 'ค่าอุปกรณ์การเรียน', date: yesterday, note: 'ซื้อสมุดและปากกา' },
+                { id: Date.now() + 6, type: 'income', amount: 300, category: 'รายได้เสริม', date: yesterday, note: 'ช่วยงานที่บ้าน' }
+            ];
+
+            const nextMonth = new Date();
+            nextMonth.setDate(nextMonth.getDate() + 45);
+            const nextMonthStr = nextMonth.toISOString().split('T')[0];
+
+            state.goals = [
+                { id: Date.now() + 101, name: 'ซื้อหูฟังไร้สายใหม่', target: 1500, saved: 650, deadline: nextMonthStr },
+                { id: Date.now() + 102, name: 'เก็บเงินเที่ยวปิดเทอม', target: 3000, saved: 1200, deadline: nextMonthStr }
+            ];
+            saveData();
+        }
+
+        // --- Initialization ---
+        window.onload = function () {
+            loadData();
+            document.getElementById('tx-date').value = getTodayString();
+            updateCategoryOptions();
+            renderAll();
+        };
+
+        // --- Toast Notification ---
+        let toastTimeout;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            
+            msg.textContent = message;
+            icon.className = isError ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-circle-check text-emerald-400';
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // --- Tab Navigation ---
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Update button styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-500', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-50');
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.add('bg-emerald-500', 'text-white', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-50');
+
+            // Render charts when switching to charts tab for proper sizing
+            if (tabName === 'charts') {
+                setTimeout(renderCharts, 50);
+            }
+        }
+
+        // --- Update Category Select Options ---
+        function updateCategoryOptions() {
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const select = document.getElementById('tx-category');
+            select.innerHTML = '';
+            CATEGORIES[type].forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat.name;
+                option.textContent = cat.name;
+                select.appendChild(option);
+            });
+        }
+
+        // --- Render Everything ---
+        function renderAll() {
+            renderDashboard();
+            renderTransactions();
+            renderGoals();
+            // Update charts if visible
+            if (!document.getElementById('tab-charts').classList.contains('hidden')) {
+                renderCharts();
+            }
+        }
+
+        // --- Render Dashboard & Daily Budget ---
+        function renderDashboard() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let todayExpense = 0;
+            const today = getTodayString();
+
+            state.transactions.forEach(tx => {
+                if (tx.type === 'income') {
+                    totalIncome += Number(tx.amount);
+                } else {
+                    totalExpense += Number(tx.amount);
+                    if (tx.date === today) {
+                        todayExpense += Number(tx.amount);
+                    }
+                }
+            });
+
+            const balance = totalIncome - totalExpense;
+            document.getElementById('total-balance').textContent = formatCurrency(balance);
+            document.getElementById('total-income').textContent = formatCurrency(totalIncome);
+            document.getElementById('total-expense').textContent = formatCurrency(totalExpense);
+
+            // Daily Budget logic
+            const budget = Number(state.dailyBudget);
+            document.getElementById('today-expense').textContent = `฿${todayExpense.toLocaleString('th-TH')}`;
+            document.getElementById('daily-budget-display').textContent = `฿${budget.toLocaleString('th-TH')}`;
+
+            const percent = budget > 0 ? Math.min((todayExpense / budget) * 100, 100) : 0;
+            const bar = document.getElementById('daily-budget-bar');
+            const statusText = document.getElementById('daily-budget-status');
+            const alertBanner = document.getElementById('budget-alert');
+            const alertText = document.getElementById('budget-alert-text');
+
+            bar.style.width = `${percent}%`;
+
+            if (todayExpense > budget) {
+                const over = todayExpense - budget;
+                bar.className = 'bg-rose-500 h-2.5 rounded-full transition-all duration-500';
+                statusText.innerHTML = `<span class="text-rose-500 font-medium"><i class="fa-solid fa-circle-exclamation"></i> เกินงบไป ฿${over.toLocaleString('th-TH')}</span>`;
+                
+                alertBanner.classList.remove('hidden');
+                alertText.textContent = `วันนี้คุณใช้จ่ายไปแล้ว ฿${todayExpense.toLocaleString('th-TH')} จากงบที่ตั้งไว้ ฿${budget.toLocaleString('th-TH')} (เกินมา ฿${over.toLocaleString('th-TH')}) ลองลดรายจ่ายที่ไม่จำเป็นดูนะครับ`;
+            } else if (todayExpense >= budget * 0.8) {
+                const remain = budget - todayExpense;
+                bar.className = 'bg-amber-400 h-2.5 rounded-full transition-all duration-500';
+                statusText.innerHTML = `<span class="text-amber-600 font-medium">ใกล้เต็มงบแล้ว เหลืออีก ฿${remain.toLocaleString('th-TH')}</span>`;
+                alertBanner.classList.add('hidden');
+            } else {
+                const remain = budget - todayExpense;
+                bar.className = 'bg-emerald-500 h-2.5 rounded-full transition-all duration-500';
+                statusText.innerHTML = `เหลือใช้ได้อีก <strong class="text-emerald-600">฿${remain.toLocaleString('th-TH')}</strong> ในวันนี้`;
+                alertBanner.classList.add('hidden');
+            }
+        }
+
+        // --- Filter & Render Transactions ---
+        function setFilter(filter) {
+            state.currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-700';
+            });
+            document.getElementById(`filter-${filter}`).className = 'filter-btn px-2.5 py-1 rounded-md font-medium bg-white text-slate-800 shadow-sm';
+            renderTransactions();
+        }
+
+        function getCategoryMeta(type, categoryName) {
+            const list = CATEGORIES[type] || [];
+            const found = list.find(c => c.name === categoryName);
+            return found || { icon: 'fa-tag', color: '#64748b' };
+        }
+
+        function renderTransactions() {
+            const container = document.getElementById('transaction-list');
+            container.innerHTML = '';
+
+            let filtered = state.transactions.slice().sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                return b.id - a.id;
+            });
+
+            if (state.currentFilter !== 'all') {
+                filtered = filtered.filter(tx => tx.type === state.currentFilter);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <i class="fa-solid fa-receipt text-4xl mb-2 opacity-30"></i>
+                        <p class="text-sm">ยังไม่มีรายการในหมวดนี้</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(tx => {
+                const isIncome = tx.type === 'income';
+                const meta = getCategoryMeta(tx.type, tx.category);
+                
+                // Format date DD/MM/YYYY
+                const [y, m, d] = tx.date.split('-');
+                const thaiDate = `${d}/${m}/${y}`;
+
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/70 transition group';
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm" style="background-color: ${meta.color}">
+                            <i class="fa-solid ${meta.icon}"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-medium text-slate-800 text-sm truncate">${tx.category}</p>
+                            <p class="text-xs text-slate-500 truncate">
+                                ${thaiDate} ${tx.note ? '• ' + tx.note : ''}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0 ml-2">
+                        <span class="font-semibold text-sm sm:text-base ${isIncome ? 'text-emerald-600' : 'text-rose-500'}">
+                            ${isIncome ? '+' : '-'}${formatCurrency(tx.amount)}
+                        </span>
+                        <button onclick="deleteTransaction(${tx.id})" title="ลบรายการ" class="text-slate-300 hover:text-rose-500 transition p-1.5 rounded-lg hover:bg-rose-50">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // --- Add / Delete Transaction ---
+        document.getElementById('transaction-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const type = document.querySelector('input[name="type"]:checked').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const category = document.getElementById('tx-category').value;
+            const date = document.getElementById('tx-date').value;
+            const note = document.getElementById('tx-note').value.trim();
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast('กรุณากรอกจำนวนเงินที่มากกว่า 0', true);
+                return;
+            }
+
+            state.transactions.push({
+                id: Date.now(),
+                type,
+                amount,
+                category,
+                date,
+                note
+            });
+
+            saveData();
+            renderAll();
+            this.reset();
+            document.getElementById('tx-date').value = getTodayString();
+            // Keep selected radio button visual consistent
+            document.querySelector(`input[name="type"][value="${type}"]`).checked = true;
+            updateCategoryOptions();
+            showToast(type === 'income' ? 'บันทึกรายรับเรียบร้อย!' : 'บันทึกรายจ่ายเรียบร้อย!');
+        });
+
+        function deleteTransaction(id) {
+            state.transactions = state.transactions.filter(tx => tx.id !== id);
+            saveData();
+            renderAll();
+            showToast('ลบรายการเรียบร้อยแล้ว');
+        }
+
+        // --- Budget Modal Logic ---
+        function openBudgetModal() {
+            document.getElementById('input-daily-budget').value = state.dailyBudget;
+            document.getElementById('budget-modal').classList.remove('hidden');
+        }
+        function closeBudgetModal() {
+            document.getElementById('budget-modal').classList.add('hidden');
+        }
+        document.getElementById('budget-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const val = parseFloat(document.getElementById('input-daily-budget').value);
+            if (isNaN(val) || val <= 0) return;
+            state.dailyBudget = val;
+            saveData();
+            renderDashboard();
+            closeBudgetModal();
+            showToast('อัปเดตงบประมาณรายวันแล้ว!');
+        });
+
+        // --- Saving Goals Logic ---
+        function renderGoals() {
+            const grid = document.getElementById('goals-grid');
+            grid.innerHTML = '';
+
+            if (state.goals.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300 text-slate-400">
+                        <i class="fa-solid fa-piggy-bank text-5xl mb-3 opacity-30"></i>
+                        <p class="text-sm font-medium">ยังไม่มีเป้าหมายการออม</p>
+                        <p class="text-xs mt-1">กดปุ่ม "สร้างเป้าหมายใหม่" ด้านบนเพื่อเริ่มต้นออมเงินกันเลย!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            state.goals.forEach(goal => {
+                const percent = Math.min(Math.round((goal.saved / goal.target) * 100), 100);
+                const isDone = goal.saved >= goal.target;
+                const [y, m, d] = goal.deadline.split('-');
+                const thaiDeadline = `${d}/${m}/${y}`;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="font-semibold text-slate-800 text-base flex items-center gap-2">
+                                    ${isDone ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>' : '<i class="fa-solid fa-bullseye text-sky-500"></i>'}
+                                    ${goal.name}
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i> เป้าหมาย: ${thaiDeadline}</p>
+                            </div>
+                            <button onclick="deleteGoal(${goal.id})" title="ลบเป้าหมาย" class="text-slate-300 hover:text-rose-500 transition p-1">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-baseline justify-between text-sm mb-1.5">
+                            <span class="font-bold text-lg ${isDone ? 'text-emerald-600' : 'text-sky-600'}">${formatCurrency(goal.saved)}</span>
+                            <span class="text-slate-500 text-xs">จาก ${formatCurrency(goal.target)}</span>
+                        </div>
+
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden mb-2">
+                            <div class="h-3 rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-sky-400 to-teal-400'}" style="width: ${percent}%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs mb-4">
+                            <span class="font-medium ${isDone ? 'text-emerald-600' : 'text-slate-600'}">${isDone ? 'บรรลุเป้าหมายแล้ว! 🎉' : `สำเร็จไปแล้ว ${percent}%`}</span>
+                            ${!isDone ? `<span class="text-slate-400">ขาดอีก ${formatCurrency(goal.target - goal.saved)}</span>` : ''}
+                        </div>
+                    </div>
+
+                    <button onclick="openDepositModal(${goal.id})" class="w-full py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 ${isDone ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'}">
+                        <i class="fa-solid fa-plus-circle"></i> เติมเงินออม
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openGoalModal() {
+            const nextMonth = new Date();
+            nextMonth.setDate(nextMonth.getDate() + 30);
+            document.getElementById('goal-deadline').value = nextMonth.toISOString().split('T')[0];
+            document.getElementById('goal-modal').classList.remove('hidden');
+        }
+        function closeGoalModal() {
+            document.getElementById('goal-modal').classList.add('hidden');
+        }
+
+        document.getElementById('goal-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const name = document.getElementById('goal-name').value.trim();
+            const target = parseFloat(document.getElementById('goal-target').value);
+            const deadline = document.getElementById('goal-deadline').value;
+
+            if (!name || isNaN(target) || target <= 0) return;
+
+            state.goals.push({
+                id: Date.now(),
+                name,
+                target,
+                saved: 0,
+                deadline
+            });
+            saveData();
+            renderGoals();
+            closeGoalModal();
+            this.reset();
+            showToast('สร้างเป้าหมายการออมสำเร็จ!');
+        });
+
+        function deleteGoal(id) {
+            state.goals = state.goals.filter(g => g.id !== id);
+            saveData();
+            renderGoals();
+            showToast('ลบเป้าหมายแล้ว');
+        }
+
+        function openDepositModal(id) {
+            const goal = state.goals.find(g => g.id === id);
+            if (!goal) return;
+            document.getElementById('deposit-goal-id').value = id;
+            document.getElementById('deposit-goal-title').textContent = `เป้าหมาย: ${goal.name}`;
+            document.getElementById('deposit-amount').value = '';
+            document.getElementById('deposit-modal').classList.remove('hidden');
+        }
+        function closeDepositModal() {
+            document.getElementById('deposit-modal').classList.add('hidden');
+        }
+
+        document.getElementById('deposit-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const id = Number(document.getElementById('deposit-goal-id').value);
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            if (isNaN(amount) || amount <= 0) return;
+
+            const goal = state.goals.find(g => g.id === id);
+            if (goal) {
+                goal.saved += amount;
+                saveData();
+                renderGoals();
+                closeDepositModal();
+                showToast(`เติมเงินออม ฿${amount.toLocaleString('th-TH')} สำเร็จ!`);
+            }
+        });
+
+        // --- Charts Logic (Chart.js) ---
+        function renderCharts() {
+            // 1. Doughnut Chart: Expense by Category
+            const expenseMap = {};
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            state.transactions.forEach(tx => {
+                if (tx.type === 'expense') {
+                    totalExpense += Number(tx.amount);
+                    expenseMap[tx.category] = (expenseMap[tx.category] || 0) + Number(tx.amount);
+                } else {
+                    totalIncome += Number(tx.amount);
+                }
+            });
+
+            const labels = Object.keys(expenseMap);
+            const dataValues = Object.values(expenseMap);
+            const colors = labels.map(name => getCategoryMeta('expense', name).color);
+
+            const doughnutEmpty = document.getElementById('doughnut-empty');
+            const doughnutCanvas = document.getElementById('expenseDoughnutChart');
+
+            if (doughnutChartInstance) doughnutChartInstance.destroy();
+
+            if (labels.length === 0) {
+                doughnutEmpty.classList.remove('hidden');
+                doughnutCanvas.classList.add('opacity-0');
+            } else {
+                doughnutEmpty.classList.add('hidden');
+                doughnutCanvas.classList.remove('opacity-0');
+                doughnutChartInstance = new Chart(doughnutCanvas.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: dataValues,
+                            backgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: '#ffffff',
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: {
+                                    font: { family: 'Kanit', size: 12 },
+                                    boxWidth: 12,
+                                    padding: 12
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        return ` ${ctx.label}: ฿${Number(ctx.raw).toLocaleString('th-TH')}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 2. Bar Chart: Income vs Expense
+            const barCanvas = document.getElementById('incomeExpenseBarChart');
+            if (barChartInstance) barChartInstance.destroy();
+
+            barChartInstance = new Chart(barCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['รายรับรวม', 'รายจ่ายรวม'],
+                    datasets: [{
+                        label: 'จำนวนเงิน (บาท)',
+                        data: [totalIncome, totalExpense],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderRadius: 10,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    return ` ฿${Number(ctx.raw).toLocaleString('th-TH')}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Kanit' },
+                                callback: v => '฿' + v.toLocaleString('th-TH')
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Kanit', size: 13, weight: '500' } }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
